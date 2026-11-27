@@ -1,0 +1,65 @@
+name: Build KernelSU-Next for a52q (LineageOS 24.0)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Disk Alanı Aç (Clean Disk Space)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android
+          sudo apt-get clean
+
+      - name: Gerekli Paketleri Kur
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex git libncurses-dev libssl-dev libxml2-utils lzop python3 python-is-python3 zip
+
+      - name: LineageOS 24.0 Çekirdek Kaynağını İndir
+        run: |
+          git clone --depth=1 -b lineage-24.0 https://github.com kernel
+
+      - name: AOSP Clang Derleyiciyi İndir
+        run: |
+          mkdir -p clang
+          curl -LSs https://googlesource.com | tar -xz -C clang
+
+      - name: KernelSU-Next ve Non-GKI 4.14 Kancalarını Ekle
+        working-directory: kernel
+        run: |
+          curl -LSs "https://githubusercontent.com" | bash -s next
+          curl -LSs "https://githubusercontent.com" -o /dev/null || true
+          # 4.14 Manuel Hook Yaması Uygula
+          curl -LSs "https://githubusercontent.com" -o hooks.patch || true
+          if [ -s hooks.patch ]; then
+            git apply hooks.patch || echo "Manuel yama kisimlarinda uyari olustu, kontrol edilecek"
+          fi
+          echo "CONFIG_KSU=y" >> arch/arm64/configs/vendor/a52q_eur_open.config
+          echo "CONFIG_KSU_WITH_KPROBES=n" >> arch/arm64/configs/vendor/a52q_eur_open.config
+
+      - name: Çekirdeği Derle
+        working-directory: kernel
+        run: |
+          export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
+          export ARCH=arm64
+          export SUBARCH=arm64
+          make O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1 vendor/sm7125-sec_defconfig vendor/a52q_eur_open.config
+          make -j$(nproc) O=out ARCH=arm64 CC=clang LLVM=1 LLVM_IAS=1
+
+      - name: AnyKernel3 ile Paketle
+        run: |
+          git clone --depth=1 https://github.com
+          sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
+          sed -i 's|block=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;|block=/dev/block/bootdevice/by-name/boot;|g' AnyKernel3/anykernel.sh
+          cp kernel/out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
+          [ -f kernel/out/arch/arm64/boot/dtbo.img ] && cp kernel/out/arch/arm64/boot/dtbo.img AnyKernel3/
+          cd AnyKernel3
+          zip -r9 ../KernelSU-Next-a52q-LOS24.zip * -x .git README.md *placeholder
+
+      - name: Derlenen Zip Dosyasını Yükle (Artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KernelSU-Next-a52q-LOS24
+          path: KernelSU-Next-a52q-LOS24.zip
