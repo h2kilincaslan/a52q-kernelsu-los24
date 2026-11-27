@@ -17,7 +17,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential ccache curl flex git libncurses-dev libssl-dev libxml2-utils lzop python3 python-is-python3 zip
 
-      - name: LineageOS 24.0 Çekirdek Kaynağını İndir
+       - name: LineageOS 24.0 Çekirdek Kaynağını İndir
         run: |
           git clone --depth=1 -b lineage-24.0 https://github.com kernel
 
