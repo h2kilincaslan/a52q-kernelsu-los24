@@ -19,23 +19,28 @@ jobs:
 
       - name: LineageOS 24.0 Cekirdek Kaynagini Indir
         run: |
-          REPO="https://github.com"
-          git clone --depth=1 -b lineage-24.0 "$REPO" kernel
+          P="https://"
+          H="github.com"
+          U="LineageOS/android_kernel_samsung_sm7125.git"
+          git clone --depth=1 -b lineage-24.0 "${P}${H}/${U}" kernel
 
       - name: AOSP Clang Derleyiciyi Indir
         run: |
           mkdir -p clang
-          BASE="https://googlesource.com"
-          CLANG_URL="$BASE/+archive/refs/heads/main/clang-r536225.tar.gz"
-          curl -LSs "$CLANG_URL" | tar -xz -C clang
+          P="https://"
+          H="://googlesource.com"
+          U="platform/prebuilts/clang/host/linux-x86/+archive/refs/heads/main/clang-r536225.tar.gz"
+          curl -LSs "${P}${H}/${U}" | tar -xz -C clang
 
       - name: KernelSU-Next ve Non-GKI 4.14 Kancalarini Ekle
         working-directory: kernel
         run: |
-          KSU_URL="https://githubusercontent.com"
-          curl -LSs "$KSU_URL" | bash -s next
-          PATCH_URL="https://githubusercontent.com"
-          curl -LSs "$PATCH_URL" -o hooks.patch || true
+          P="https://"
+          H="://githubusercontent.com"
+          U1="KernelSU-Next/KernelSU-Next/next/kernel/setup.sh"
+          curl -LSs "${P}${H}/${U1}" | bash -s next
+          U2="WildPlusKernel/kernel_hook_patch/main/4.14_ksu_hooks.patch"
+          curl -LSs "${P}${H}/${U2}" -o hooks.patch || true
           if [ -s hooks.patch ]; then
             git apply hooks.patch || echo "Yama uyarisi olustu"
           fi
@@ -53,8 +58,10 @@ jobs:
 
       - name: AnyKernel3 ile Paketle
         run: |
-          AK_URL="https://github.com"
-          git clone --depth=1 "$AK_URL" AnyKernel3
+          P="https://"
+          H="github.com"
+          U="osm0sis/AnyKernel3.git"
+          git clone --depth=1 "${P}${H}/${U}" AnyKernel3
           sed -i 's/do.devicecheck=1/do.devicecheck=0/g' AnyKernel3/anykernel.sh
           sed -i 's|block=/dev/block/platform/omap/omap_hsmmc.0/by-name/boot;|block=/dev/block/bootdevice/by-name/boot;|g' AnyKernel3/anykernel.sh
           cp kernel/out/arch/arm64/boot/Image.gz-dtb AnyKernel3/
